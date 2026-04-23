@@ -72,12 +72,17 @@ function confirmCheckIn() {
     }
 
     let bookings = localStorage.getItem('bookingInfo') ? JSON.parse(localStorage.getItem('bookingInfo')) : {};
-    bookings[roomNum] = {
-        guestName,
-        floorNum,
-        roomNum,
-        status: "checked-in"
-    };
+    if (!bookings[roomNum] || bookings[roomNum].status !== 'checked-in') {
+        bookings[roomNum] = {
+            guestName,
+            floorNum,
+            roomNum,
+            status: "checked-in"
+        };
+    } else {
+        alert(`Room ${roomNum} is already checked in! Please choose another room!`);
+        return;
+    }   
     localStorage.setItem('bookingInfo', JSON.stringify(bookings));
     alert(`Successfully checked in ${guestName} to Room ${roomNum} on Floor ${floorNum}!`);
     location.reload();
@@ -105,8 +110,12 @@ function confirmCheckOut() {
         return;
     }
     let bookings = localStorage.getItem('bookingInfo') ? JSON.parse(localStorage.getItem('bookingInfo')) : {};
+    if(!bookings[roomNum] || bookings[roomNum].floorNum !== floorNum) {
+        alert(`Room ${roomNum} on Floor ${floorNum} does not exist! Please enter valid floor and room numbers!`);
+        return;
+    }
     
-    if (bookings[roomNum] && bookings[roomNum].status === 'checked-in') {
+    if (!bookings [floorNum] && bookings[roomNum].status === 'checked-in') {
         bookings[roomNum].status = 'checked-out';
         bookings[roomNum].guestName = "";
         localStorage.setItem('bookingInfo', JSON.stringify(bookings));
@@ -135,8 +144,9 @@ function showBookingRooms() {
     allData.forEach((floor, index) => {
         totalRooms += floor.rooms;
         let roomsHtml = "";
+        const floorNumber = floor.name.replace(/\D/g, ""); 
         for (let i = 1; i <= floor.rooms; i++) {
-            let roomNum = (index + 1) + (i < 10 ? "0" + i : "" + i);
+            let roomNum = floorNumber +(i < 10 ? "0" + i : "" + i);
             let isBooked = bookings[roomNum] && bookings[roomNum].status === 'checked-in';
             let bgClass = isBooked ? "bg-danger text-white border-danger" : "bg-white text-dark";
             let guestName = bookings[roomNum]?.guestName;

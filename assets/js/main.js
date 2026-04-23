@@ -15,12 +15,18 @@ if (todayDateSpan) {
 // go back
 if (goBackBtn) {
     goBackBtn.addEventListener('click', () => {
+        localStorage.removeItem('bookingInfo');
+        localStorage.removeItem('floorsData');
         location.href = '../index.html';
     });
 }
 // go to booking page
 if (roomsBooking) {
     roomsBooking.addEventListener('click', () => {
+        if (!localStorage.getItem('floorsData')) {
+            alert("Please create floors and rooms first!");
+            return;
+        }
         location.href = 'pages/roomsBooking.html';
     });
 }
@@ -28,9 +34,6 @@ if (roomsBooking) {
 if (addFloorBtn) {  
     addFloorBtn.addEventListener('click', createFloor);
 }
-
-// store data
-let floorsData = [];
 
 // Create floor
 function createFloor() {
@@ -76,17 +79,19 @@ function showFloors() {
         return;
     }
     floorsData.forEach((floor, index) => {
-        let roomsHtml = "";
-        for (let i = 1; i <= floor.rooms; i++) {
-            let roomNum = (index + 1) + (i < 10 ? "0" + i : ""+ i);
-            roomsHtml += `
-                <div class="col-auto">
-                    <div class="p-2 border rounded-3 bg-light text-center" style="min-width: 65px;">
-                        <small class="d-block text-muted" style="font-size: 10px;">Room</small>
-                        <span class="fw-bold">${roomNum}</span>
-                    </div>
-                </div>`;
-        }
+    let roomsHtml = "";
+    const floorNumber = floor.name.replace(/\D/g, ""); 
+    for (let i = 1; i <= floor.rooms; i++) {
+        let roomPart = (i < 10 ? "0" + i : String(i));
+        let roomNum = floorNumber + roomPart; 
+        roomsHtml += `
+            <div class="col-auto">
+                <div class="p-2 border rounded-3 bg-light text-center" style="min-width: 65px;">
+                    <small class="d-block text-muted" style="font-size: 10px;">Room</small>
+                    <span class="fw-bold">${roomNum}</span>
+                </div>
+            </div>`;
+    }
         const floorHtml = `
             <div class="mb-4 p-3 border rounded-4 bg-white shadow-sm">
                 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -105,9 +110,23 @@ function showFloors() {
         floorsList.innerHTML += floorHtml;
     });
 }
+
 // Function for deleting floor
 function deleteFloor(id) {
-    floorsData = floorsData.filter(floor => floor.id !== id);
-    alert("Floor deleted successfully!");
-    showFloors();
+    const floorToDelete = floorsData.find(f => f.id === id);
+    if (!floorToDelete) return;
+    if (confirm(`Are you sure you want to delete ${floorToDelete.name} and all its room data?`)) {
+        let bookings = JSON.parse(localStorage.getItem('bookingInfo')) || {};
+        const floorNumStr = floorToDelete.name.replace(/\D/g, ""); 
+        Object.keys(bookings).forEach(roomKey => {
+            if (bookings[roomKey].floorNum === floorNumStr) {
+                delete bookings[roomKey];
+            }
+        });
+        localStorage.setItem('bookingInfo', JSON.stringify(bookings));
+        floorsData = floorsData.filter(floor => floor.id !== id);
+        localStorage.setItem('floorsData', JSON.stringify(floorsData));        
+        alert("Floor and room data deleted successfully!");
+        showFloors();
+    }
 }
